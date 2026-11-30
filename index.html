@@ -276,6 +276,12 @@ td.rIss { font-size: 12px; color: var(--bad); min-width: 220px }
 .wtPop .wtKeep input { accent-color: #b45309; margin-top: 3px } .wtPop .wtKeep small { display: block; font-weight: 400; color: var(--muted); font-size: 12px }
 .balLock { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px 8px; margin: 10px 0 0 } .balLock legend { font-weight: 600; font-size: 13px; padding: 0 4px }
 #bal_days { display: flex; flex-wrap: wrap; gap: 4px 14px } #bal_days label { display: inline-flex; gap: 5px; align-items: center; font-size: 14px; cursor: pointer }
+.srList { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px }
+.srList label, .sdDays label { display: flex; gap: 6px; align-items: center; cursor: pointer }
+.sdDays { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 6px 0 10px }
+.sdBar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px } .sdBar input { flex: 1 1 220px; min-width: 0 }
+.sdList { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 2px 8px; max-height: 42vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: 13px var(--mono) }
+.sdList label { display: flex; gap: 5px; align-items: center; cursor: pointer; white-space: nowrap }
 .ckRow { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; cursor: pointer } .ckRow input { margin-top: 3px }
 .rpGrid { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; margin: 10px 0 } .rpGrid select { max-width: 260px }
 .rpDays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px } .rpDays label { display: grid; gap: 2px; font-size: 12px; color: var(--muted); text-align: center }
@@ -875,6 +881,21 @@ body.rotaMode header, body.rotaMode #drop, body.rotaMode #jobsSec { display: non
       <div id="op_srcBox"><h4 class="opH">Duty pieces for the duty rule checks</h4><div id="op_srcs" class="opList"></div></div>
       <div class="dBtns"><button type="button" class="btn primary" id="opOk">Open</button><button type="button" class="btn" data-close="openDlg">Cancel</button></div>
     </dialog>
+    <dialog id="srDlg" class="dlg" aria-labelledby="srT"><h3 id="srT">Save Rota file for DAS</h3>
+      <p>Choose the sub rotas to save in <b id="sr_name"></b>.</p>
+      <div class="dBtns" style="justify-content:flex-start;margin:0 0 8px"><button type="button" class="btn" id="srAll">All</button><button type="button" class="btn" id="srNone">None</button><button type="button" class="btn" id="srCur">Only the current sub rota</button></div>
+      <div class="srList" id="sr_list"></div>
+      <p class="note" id="sr_sum"></p>
+      <div class="dBtns"><button type="button" class="btn primary" id="srGo">Save</button><button type="button" class="btn" data-close="srDlg">Cancel</button></div></dialog>
+    <dialog id="sdDlg" class="dlg wide" aria-labelledby="sdT"><h3 id="sdT">Save Duties file for DAS</h3>
+      <p>Choose the days, then the duties to save in <b id="sd_name"></b>. A duty that runs on more than one day is saved once.</p>
+      <div class="sdDays" id="sd_days"></div>
+      <p class="note" style="margin:-4px 0 8px">Duties that are on no day (not in the duty file's days or on the rota) are always shown.</p>
+      <div class="sdBar"><input type="text" id="sd_find" placeholder="Find, e.g. 700-799, 2401, E*" aria-label="Find duties">
+        <button type="button" class="btn" id="sdAll">Select all shown</button><button type="button" class="btn" id="sdNone">Clear shown</button><button type="button" class="btn" id="sdRota" title="Tick the shown duties that are on the current sub rota, clear the others">Only the current sub rota's duties</button></div>
+      <div class="sdList" id="sd_list"></div>
+      <p class="note" id="sd_sum"></p>
+      <div class="dBtns"><button type="button" class="btn primary" id="sdGo">Save</button><button type="button" class="btn" data-close="sdDlg">Cancel</button></div></dialog>
     <dialog id="caDlg" class="dlg" aria-labelledby="caT"><h3 id="caT">Clear all</h3>
       <p>Clear every duty and SP on <b id="ca_rota"></b>. The days are left empty, to fill with Auto-fill.</p>
       <label class="ckRow"><input type="checkbox" id="ca_rd"> Including RD (every day of every line becomes empty)</label>
@@ -1891,9 +1912,9 @@ function parseRif(text, name) {
   if (!out.depot && out.rotas[0]) out.depot = out.rotas[0].header[0];
   return fixFile(out);
 }
-function writeRif(f) {
+function writeRif(f, codes) { // codes: only these sub rotas (all when not given)
   const rows = [];
-  f.rotas.forEach(r => {
+  f.rotas.filter(r => !codes || codes.includes(r.code)).forEach(r => {
     const h = r.header.slice(); h[0] = f.depot || h[0]; h[1] = r.code; h[8] = r.cfg.moves === 'static' ? 'NO' : 'YES'; rows.push(h.join(','));
     r.lines.forEach(l => { const p = l.pre.slice(); p[0] = f.depot || p[0]; p[1] = r.code; rows.push(p.join(',') + ',' + l.cells.map(c => [c.v, c.f[0] || 'NO', c.f[1] || 'NO'].join(',')).join(',')); });
   });
@@ -3386,12 +3407,59 @@ function initRota() {
     const t = ordTitle(rotaFile); const sv = await saveFile(t + '.ORD', n => writeOrd(rotaFile, n.replace(/\.ord$/i, '').trim()), 'text/plain', true); if (!sv) return;
     const emp = rotaFile.rotas.reduce((n, r) => n + r.lines.reduce((m, l) => m + l.cells.filter(c => !c.v).length, 0), 0);
     rotaMsg(`Saved ${sv} for OmniROTA.` + (emp ? ` ${emp} empty day${emp === 1 ? '' : 's'} were written as empty.` : '') + ' Open it in OmniROTA on a copy first to check it.'); };
-  $('difDl').onclick = async () => { if (!rotaFile) return; const o = rotaFile.difOut || (rotaFile.pcRaw ? difFromPieces(rotaFile) : null);
+  // ---- Save Rota file for DAS: choose the sub rotas ----
+  const srSum = () => { const ch = [...document.querySelectorAll('#sr_list input:checked')]; const n = ch.reduce((t, x) => t + (+x.dataset.n || 0), 0);
+    $('sr_sum').textContent = `${ch.length} of ${rotaFile.rotas.length} sub rotas, ${n} lines.`; $('srGo').disabled = !ch.length; };
+  $('rotaDl').onclick = () => { if (!rotaFile) return; $('sr_name').textContent = dasName('ROTAS', 'RIF');
+    $('sr_list').innerHTML = rotaFile.rotas.map(r => `<label><input type="checkbox" data-code="${esc(r.code)}" data-n="${r.lines.length}" checked> <b>${esc(r.code)}</b> <span class="note">${r.lines.length} lines</span></label>`).join('');
+    srSum(); showDialog('srDlg'); };
+  $('sr_list').addEventListener('change', srSum);
+  $('srAll').onclick = () => { document.querySelectorAll('#sr_list input').forEach(x => { x.checked = true; }); srSum(); };
+  $('srNone').onclick = () => { document.querySelectorAll('#sr_list input').forEach(x => { x.checked = false; }); srSum(); };
+  $('srCur').onclick = () => { document.querySelectorAll('#sr_list input').forEach(x => { x.checked = x.dataset.code === rotaSel; }); srSum(); };
+  $('srGo').onclick = async () => { const codes = [...document.querySelectorAll('#sr_list input:checked')].map(x => x.dataset.code); if (!codes.length) return;
+    const all = codes.length === rotaFile.rotas.length; const sv = await saveFile(dasName('ROTAS', 'RIF'), writeRif(rotaFile, all ? null : codes), 'text/plain', true); if (!sv) return;
+    closeDialog('srDlg'); rotaMsg(`Saved ${sv}: ${all ? 'all ' + codes.length + ' sub rotas' : codes.length + ' sub rota' + (codes.length === 1 ? '' : 's') + ' (' + codes.join(', ') + ')'}.`); };
+  // ---- Save Duties file for DAS: choose the days, then the duties ----
+  // the file is made as before; then only the chosen duties' blocks (a D line with its L and V lines) are kept
+  const difBlocks = text => { const pre = [], out = []; let cur = null; String(text).split(/\r?\n/).forEach(l => { if (/^D,/.test(l)) { cur = { no: (l.split(',')[2] || '').trim(), lines: [l] }; out.push(cur); } else if (l) (cur ? cur.lines : pre).push(l); }); return { pre, out }; };
+  let sdState = null;
+  // the days of a duty: from the duty file; a .DIF without day flags puts every duty on one day, then the days it is on the rota are used
+  let sdUse = null;
+  const sdDaysOf = no => { const s = new Set(); const nn = String(no).replace(/^F(?=\d)/, ''); const same = v => { v = String(v); return v === no || v.replace(/^F(?=\d)/, '') === nn; };
+    const dd = DAYS.filter(([d]) => ((rotaFile.dif && rotaFile.dif[d]) || []).length).length;
+    if (dd > 1) DAYS.forEach(([d], di) => { if (((rotaFile.dif && rotaFile.dif[d]) || []).some(x => same(x.no))) s.add(di); });
+    else { if (!sdUse) { sdUse = DAYS.map(() => new Set()); rotaFile.rotas.forEach(r => r.lines.forEach(l => l.cells.forEach((c, di) => { if (isDutyVal(c.v)) { sdUse[di].add(String(c.v)); sdUse[di].add(String(c.v).replace(/^F(?=\d)/, '')); } }))); }
+      DAYS.forEach((_, di) => { if (sdUse[di].has(no) || sdUse[di].has(nn)) s.add(di); }); }
+    return s; };
+  const sdMatch = (no, q) => { q = q.trim(); if (!q) return true; return q.split(/[\s,]+/).filter(Boolean).some(t => { const m = t.match(/^(\d+)-(\d+)$/); const num = parseInt(String(no).replace(/^\D+/, ''), 10);
+    if (m) return num >= +m[1] && num <= +m[2]; if (t.endsWith('*')) return String(no).toUpperCase().startsWith(t.slice(0, -1).toUpperCase()); return String(no).toUpperCase().includes(t.toUpperCase()); }); };
+  const sdShown = () => { const days = new Set([...document.querySelectorAll('#sd_days input:checked')].map(x => +x.dataset.day)); const q = $('sd_find').value;
+    return sdState.blocks.out.filter(b => { const ds = sdState.days.get(b.no); return (!ds.size || [...ds].some(d => days.has(d))) && sdMatch(b.no, q); }); };
+  const sdRender = () => { const shown = sdShown(); const D3 = DAYS.map(x => x[1]);
+    $('sd_list').innerHTML = shown.map(b => { const ds = [...sdState.days.get(b.no)].map(d => D3[d]).join(' '); return `<label title="${esc(b.no)}${ds ? ' · ' + ds : ''}"><input type="checkbox" data-no="${esc(b.no)}" ${sdState.sel.has(b.no) ? 'checked' : ''}>${esc(b.no)}</label>`; }).join('') || '<p class="note">No duties for these days.</p>';
+    sdSum(shown); };
+  const sdSum = shown => { shown = shown || sdShown(); const n = shown.filter(b => sdState.sel.has(b.no)).length;
+    $('sd_sum').textContent = `${n} of ${sdState.blocks.out.length} duties will be saved (${shown.length} shown).`; $('sdGo').disabled = !n; };
+  $('difDl').onclick = () => { if (!rotaFile) return; const o = rotaFile.difOut || (rotaFile.pcRaw ? difFromPieces(rotaFile) : null);
     if (!o) { rotaMsg('No duty file in this job. Open the rota from its OmniROTA folder (with the .DCL or .ORL files) or load the .DIF / .DCL duties first.', true); return; }
-    o.name = dasName('DUTIES', 'DIF'); const sv = await saveFile(o.name, o.text, 'text/plain', true); if (!sv) return; o.name = sv;
-    rotaMsg(o.made ? `Saved ${o.name}: ${o.duties} duties written from the duty pieces (${rotaFile.pcKind || '.DCL / .ORL'})${o.dropped ? `, ${o.dropped} duties that were the same on two day groups written once` : ''}.`
-      : `Saved ${o.name}: ${o.duties} duties, day flags taken off${o.dropped ? `, ${o.dropped} duties that were the same on Mon–Thu and Friday written once` : ''}.`); };
-  $('rotaDl').onclick = async () => { if (!rotaFile) return; const sv = await saveFile(dasName('ROTAS', 'RIF'), writeRif(rotaFile), 'text/plain', true); if (sv) rotaMsg(`Saved ${sv}.`); };
+    sdUse = null; const blocks = difBlocks(o.text); const days = new Map(blocks.out.map(b => [b.no, sdDaysOf(b.no)]));
+    sdState = { o, blocks, days, sel: new Set(blocks.out.map(b => b.no)) };
+    $('sd_name').textContent = dasName('DUTIES', 'DIF'); $('sd_find').value = '';
+    $('sd_days').innerHTML = DAYS.map(([, sh], di) => { const n = blocks.out.filter(b => days.get(b.no).has(di)).length; return `<label><input type="checkbox" data-day="${di}" checked> ${sh} <span class="note">${n}</span></label>`; }).join('');
+    sdRender(); showDialog('sdDlg'); };
+  $('sd_days').addEventListener('change', sdRender); $('sd_find').addEventListener('input', sdRender);
+  $('sd_list').addEventListener('change', e => { const x = e.target; if (!x.dataset.no) return; if (x.checked) sdState.sel.add(x.dataset.no); else sdState.sel.delete(x.dataset.no); sdSum(); });
+  $('sdAll').onclick = () => { sdShown().forEach(b => sdState.sel.add(b.no)); sdRender(); };
+  $('sdNone').onclick = () => { sdShown().forEach(b => sdState.sel.delete(b.no)); sdRender(); };
+  $('sdRota').onclick = () => { const r = curRota(); if (!r) return; const on = new Set(); r.lines.forEach(l => l.cells.forEach(c => { if (isDutyVal(c.v)) { on.add(String(c.v)); on.add(String(c.v).replace(/^F(?=\d)/, '')); } }));
+    sdShown().forEach(b => { if (on.has(b.no) || on.has('F' + b.no)) sdState.sel.add(b.no); else sdState.sel.delete(b.no); }); sdRender(); };
+  $('sdGo').onclick = async () => { const { o, blocks } = sdState; const keepNo = new Set(sdShown().filter(b => sdState.sel.has(b.no)).map(b => b.no)); if (!keepNo.size) return;
+    const eol = o.text.includes('\r\n') ? '\r\n' : '\n'; const kept = blocks.out.filter(b => keepNo.has(b.no));
+    const all = kept.length === blocks.out.length; const text = all ? o.text : blocks.pre.concat(...kept.map(b => b.lines)).join(eol) + (o.text.endsWith(eol) ? eol : '');
+    const sv = await saveFile(dasName('DUTIES', 'DIF'), text, 'text/plain', true); if (!sv) return; o.name = sv; closeDialog('sdDlg');
+    rotaMsg(all ? (o.made ? `Saved ${sv}: ${o.duties} duties written from the duty pieces (${rotaFile.pcKind || '.DCL / .ORL'})${o.dropped ? `, ${o.dropped} duties that were the same on two day groups written once` : ''}.`
+      : `Saved ${sv}: ${o.duties} duties, day flags taken off${o.dropped ? `, ${o.dropped} duties that were the same on Mon–Thu and Friday written once` : ''}.`) : `Saved ${sv}: ${kept.length} of ${blocks.out.length} duties.`); };
   // new sub rota
   fillNrRange();
   $('rotaNewBtn').onclick = () => { $('nrMsg').textContent = ''; showDialog('newDlg'); };
