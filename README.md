@@ -42,6 +42,14 @@ Jobs and rota jobs are listed under the garage they were made in. A new garage c
 
 **Sharing garage settings:** in Garages… → **Save garage settings** downloads a `.json` file with the selected garage’s duty rules, 4 Day numbers, driver assignment settings and sub rota numbers. Drivers, jobs and rota jobs are not included. Another user opens Garages… → **Load garage settings** and chooses the file: it is added as a new garage (named after the file; if the name exists, a number is added, e.g. “Walsall (2)”) and becomes the selected garage. Their drivers are added separately.
 
+## Bus / crew hours
+
+**Bus / crew hours** (Duty check header) totals the PDFs of the open job, one row per PDF: duties, bus hours (Time On Bus total), staff bus, duty time, paid time, each also less staff bus. Paid time is the Pay Time column on Sunday and the duty time on other days. The last row is the week total: each PDF × the days it covers (Monday to Thursday ×4, Monday to Friday ×5, other days ×1).
+
+Staff bus is every piece on a board starting with one of the **staff board prefixes** (default `SB/, STA/F, STF/`; saved with the rules): SB/41 and SB/43 on West Bromwich Saturdays, STA/F1–F3 every day at Walsall. A duty with only staff pieces is taken off whole. In a duty that also has service pieces, the staff part is the duty time less the service pieces (book on + time on bus + book off), so the paid break goes with the staff part. Example: 574 is 6:33 − 3:56 = 2:37.
+
+**Week by day** gives Sun to Sat in decimal hours (h:mm ÷ 60, 2 decimals), less staff bus: Bus Hours, Allowances (duty − bus), Total Duty Time and Total Paid Time, with the total as the sum of the days. **Copy days for tracker** copies the 7 × 4 numbers: click the Sunday Bus Hours cell in the Bus and Crew Hours Tracker and paste. **Copy table** copies the PDF table for Excel; **Save CSV** saves it.
+
 ## 4 Day duties
 
 The **4 Day duties** panel in Duty check holds the 4 Day duty numbers of the selected garage, separately for Mon–Thu, Friday, Saturday and Sunday PDFs. Write numbers or ranges, comma-separated: `2401-2499, 2510`. Keep the letter for lettered duties: `F2401-F2499`. Under each field you see how many duties of the selected job match. The numbers are used by Duty check, Driver assignment and the Rota Editor Tool (Sunday 4 Day premium, applied when a rota is opened).

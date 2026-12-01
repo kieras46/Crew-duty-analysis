@@ -286,6 +286,11 @@ td.rIss { font-size: 12px; color: var(--bad); min-width: 220px }
 .rpGrid { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; margin: 10px 0 } .rpGrid select { max-width: 260px }
 .rpDays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px } .rpDays label { display: grid; gap: 2px; font-size: 12px; color: var(--muted); text-align: center }
 .rpDays input { width: 100%; text-align: center; font: 600 14px var(--mono); padding: 4px 2px }
+#hrsDlg { width: min(1560px, calc(100vw - 32px)); max-width: none } .hrsH { margin: 14px 0 0; font-size: 14px } .hrsH .note { font-weight: 400; margin-left: 6px } .hrsDay { max-width: 820px }
+.hrsWrap { overflow: auto; border: 1px solid var(--line); border-radius: 8px; margin: 8px 0 }
+.hrsT { width: 100%; min-width: 0; border-collapse: collapse; font-size: 13.5px } .hrsT th, .hrsT td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap }
+.hrsT td:nth-child(2) { white-space: normal; min-width: 120px } .hrsT th { font-size: 12px; color: var(--muted); font-weight: 600; vertical-align: bottom } .hrsT .n { text-align: right; font-family: var(--mono) } .hrsT th.n { font-family: inherit }
+.hrsT tfoot td { font-weight: 700; border-top: 2px solid var(--line); border-bottom: 0 } .hrsT td.x { color: var(--accent) }
 .ckWrap { max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px }
 .ckT { width: 100%; min-width: 0; border-collapse: collapse; font-size: 13.5px } .ckT th, .ckT td { padding: 5px 10px; border-bottom: 1px solid var(--line); text-align: left }
 .ckT thead th { position: sticky; top: 0; background: var(--surface); font-size: 12px; color: var(--muted) } .ckT select { font-size: 13px }
@@ -485,7 +490,7 @@ body.rotaMode header, body.rotaMode #drop, body.rotaMode #jobsSec { display: non
       <h1>WB <span>Crew Duty</span> Check</h1>
       <p class="sub">Upload a “WB CREW DUTY SUMMARY” PDF. The tool reads every duty and checks compass, relief and time on bus against the rules below. You can change a duty’s type by hand in the table.</p>
     </div>
-    <div class="hbtns"><button class="btn" id="copyCsv" type="button">Copy errors (CSV)</button><button class="btn" id="dlCsv" type="button">Download errors (CSV)</button></div>
+    <div class="hbtns"><button class="btn primary" id="hrsBtn" type="button" title="Bus hours, staff bus, duty time and paid time of the job, per PDF and for the week">Bus / crew hours</button><button class="btn" id="copyCsv" type="button">Copy errors (CSV)</button><button class="btn" id="dlCsv" type="button">Download errors (CSV)</button></div>
   </header>
 
   <div class="drop" id="drop">
@@ -641,7 +646,17 @@ body.rotaMode header, body.rotaMode #drop, body.rotaMode #jobsSec { display: non
     </section>
   </div>
 
-  <dialog id="bkDlg" class="dlg" aria-labelledby="bkT"><h3 id="bkT">Load backup</h3>
+  <dialog id="hrsDlg" class="dlg wide" aria-labelledby="hrsT"><h3 id="hrsT">Bus / crew hours</h3>
+  <p class="note" id="hrs_job"></p>
+  <label class="ckRow" for="hrs_staff" style="align-items:center">Staff bus boards start with <input type="text" id="hrs_staff" style="flex:1;min-width:0" aria-describedby="hrs_staffNote"></label>
+  <p class="note" id="hrs_staffNote" style="margin-top:-4px">Comma-separated, e.g. <code>SB/, STA/F, STF/</code>. These pieces are taken off bus hours, duty time and paid time. Kept for this garage.</p>
+  <div class="hrsWrap"><table class="hrsT"><thead><tr><th>PDF</th><th>Days</th><th class="n">× a week</th><th class="n">Duties</th><th class="n">Bus hours</th><th class="n">Staff bus</th><th class="n">Bus hours<br>less staff bus</th><th class="n">Duty time</th><th class="n">Staff<br>duty time</th><th class="n">Duty time<br>less staff</th><th class="n">Paid time</th><th class="n">Staff<br>paid time</th><th class="n">Paid time<br>less staff</th><th class="n">Paid more<br>than duty</th></tr></thead><tbody id="hrs_body"></tbody><tfoot id="hrs_foot"></tfoot></table></div>
+  <h4 class="hrsH">Week by day <span class="note">decimal hours, less staff bus · for the Bus and Crew Hours Tracker</span></h4>
+  <div class="hrsWrap hrsDay"><table class="hrsT"><thead><tr><th>Day</th><th>From PDF</th><th class="n">Bus Hours</th><th class="n">Allowances</th><th class="n">Total Duty Time</th><th class="n">Total Paid Time</th></tr></thead><tbody id="hrs_dBody"></tbody><tfoot id="hrs_dFoot"></tfoot></table></div>
+  <p class="note" id="hrs_dNote"></p>
+  <p class="note" id="hrs_notes"></p>
+  <div class="dBtns"><button type="button" class="btn primary" id="hrsCopyDay" title="Sun to Sat, 4 columns, numbers only: paste into the Bus Hours cell of Sunday">Copy days for tracker</button><button type="button" class="btn" id="hrsCopy">Copy table</button><button type="button" class="btn" id="hrsSave">Save CSV</button><button type="button" class="btn" data-close="hrsDlg">Close</button></div></dialog>
+<dialog id="bkDlg" class="dlg" aria-labelledby="bkT"><h3 id="bkT">Load backup</h3>
   <p id="bkTxt"></p>
   <p class="note">Everything in RET on this computer is replaced by the backup: jobs, rota jobs, garages, drivers and settings. If you are not sure, save a backup of what is here now first (☰ → Save backup…).</p>
   <p class="note" id="bkMsg" aria-live="polite"></p>
@@ -1004,7 +1019,7 @@ function csvSplit(l) { l = String(l); const out = []; let cur = '', q = false;
   out.push(cur); return out; }
 
 // ---- Duty parser + checker (shared by the HTML tool and node tests) ----
-const DUR = /^\d{1,2}:\d{2}$/, HHMM = /^\d{4}$/, BOARD = /^[A-Za-z0-9]+\/\d{1,3}$/, DUTY = /^[A-Za-z]?\d{2,5}$/;
+const DUR = /^\d{1,2}:\d{2}$/, HHMM = /^\d{4}$/, BOARD = /^[A-Za-z0-9]+\/[A-Za-z]?\d{1,3}$/, DUTY = /^[A-Za-z]?\d{2,5}[A-Za-z]?$/;
 const toMin = s => { if (!s) return null; const [h, m] = s.split(':').map(Number); return h * 60 + m; };
 const fmt = m => m == null ? '' : (m < 0 ? '-' : '') + Math.floor(Math.abs(m) / 60) + ':' + String(Math.abs(m) % 60).padStart(2, '0');
 
@@ -1339,11 +1354,11 @@ async function loadFiles(list, mode) {
   const out = [], failed = [];
   for (const f of dcls) { // duty files: one row per piece; duties with two versions give a second list
     try { const r = parseDcl(await f.text(), f.name); if (!r.files.length) failed.push(f.name);
-      r.files.forEach(x => out.push({ name: x.name, dayLabel: x.dayLabel, commencing: '', src: 'DCL', duties: x.duties.map(d => ({ duty: d.duty, reliefs: d.reliefs, totals: d.totals, pieces: d.pieces.map(p => ({ b: p.board, bookOn: p.bookOn, bookOff: p.bookOff, onBus: p.onBus, relief: p.relief })) })), incomplete: [] })); }
+      r.files.forEach(x => out.push({ name: x.name, dayLabel: x.dayLabel, commencing: '', src: 'DCL', duties: x.duties.map(d => ({ duty: d.duty, reliefs: d.reliefs, totals: d.totals, pieces: d.pieces.map(p => ({ b: p.board, bookOn: p.bookOn, on: p.on, off: p.off, bookOff: p.bookOff, onBus: p.onBus, relief: p.relief })) })), incomplete: [] })); }
     catch (e) { failed.push(f.name); } }
   for (const f of pdfs) {
     try { const r = parseLines(await pdfLines(await f.arrayBuffer()));
-      if (!r.duties.length) failed.push(f.name); else out.push({ name: f.name, dayLabel: r.dayLabel, commencing: r.commencing, duties: r.duties.map(d => ({ duty: d.duty, reliefs: d.reliefs, totals: d.totals, pieces: d.pieces.map(p => ({ b: p.board, bookOn: p.bookOn, bookOff: p.bookOff, onBus: p.onBus, relief: p.relief })) })), incomplete: r.incomplete });
+      if (!r.duties.length) failed.push(f.name); else out.push({ name: f.name, dayLabel: r.dayLabel, commencing: r.commencing, duties: r.duties.map(d => ({ duty: d.duty, reliefs: d.reliefs, totals: d.totals, pieces: d.pieces.map(p => ({ b: p.board, bookOn: p.bookOn, on: p.on, off: p.off, bookOff: p.bookOff, onBus: p.onBus, relief: p.relief })) })), incomplete: r.incomplete });
     } catch (e) { failed.push(f.name); }
   }
   if (out.length) {
@@ -1386,6 +1401,64 @@ function errorCsv() {
   const csv = rows.map(r => r.map(c => /[",;\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c).join(',')).join('\n');
   return { csv, n: rows.length - 1 };
 }
+// ---- Bus / crew hours: per PDF and for the week ----
+// Bus hours = time on bus (the PDF's "On Bus" total); staff bus = pieces on a staff bus board (not bus hours);
+// duty time = the PDF's duty total; paid time = the Pay Time column on Sunday, the duty time on other days.
+const hmF = m => { m = Math.round(m || 0); const sg = m < 0 ? '-' : ''; m = Math.abs(m); return sg + Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+const hrsDays = lab => /monday\s*to\s*thursday|mon.{0,4}thu/i.test(lab) ? 4 : /monday\s*to\s*friday|mon.{0,4}fri/i.test(lab) ? 5 : 1;
+const staffPre = () => String(rules.staffBoards != null ? rules.staffBoards : 'SB/, STA/F, STF/').split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
+function crewHours(fs) { const pre = staffPre(); const isStaff = b => pre.some(p => String(b || '').toUpperCase().startsWith(p));
+  const hm = t => /^\d{4}$/.test(String(t || '')) ? +String(t).slice(0, 2) * 60 + +String(t).slice(2) : null, gap = (a, b) => (a == null || b == null) ? 0 : (b - a + 1440) % 1440;
+  return fs.map(f => { let bus = 0, duty = 0, pay = 0, staff = 0, sDuty = 0, sPaid = 0; const sd = []; const sun = isSundayLabel(f.dayLabel);
+    f.duties.forEach(d => { const t = d.totals || {}, ps = d.pieces || []; bus += t.onBusTotal || 0; duty += t.dutyTotal || 0; pay += t.pay || 0;
+      const st = ps.filter(p => isStaff(p.b || p.board)); if (!st.length) return;
+      // the service part of a duty: its other pieces with their own book on / book off; the rest of the duty (book on, paid break, book off) is staff bus
+      const svc = ps.filter(p => !isStaff(p.b || p.board)).reduce((m, p) => m + gap(hm(p.bookOn) ?? hm(p.on), hm(p.on)) + (p.onBus || 0) + gap(hm(p.off), hm(p.bookOff) ?? hm(p.off)), 0);
+      const dt = t.dutyTotal || 0, sdt = Math.max(0, Math.min(dt, dt - svc)), pd = sun ? (t.pay || 0) : dt;
+      const spd = sdt === dt ? pd : Math.round(pd * (dt ? sdt / dt : 0));
+      sDuty += sdt; sPaid += spd;
+      st.forEach(p => { staff += p.onBus || 0; });
+      sd.push(`${d.duty} ${st.map(p => p.b || p.board).join('+')} (bus ${hmF(st.reduce((m, p) => m + (p.onBus || 0), 0))}, duty ${hmF(sdt)}${sun ? ', paid ' + hmF(spd) : ''})`); });
+    const paid = sun ? pay : duty;
+    return { name: f.name.replace(/^[0-9a-f]{8}-/, ''), label: f.dayLabel, n: f.duties.length, days: hrsDays(f.dayLabel), bus, staff, svc: bus - staff, duty, sDuty, dLess: duty - sDuty, paid, sPaid, pLess: paid - sPaid, extra: (paid - sPaid) - (duty - sDuty), sd }; }); }
+let hrsRows = [];
+const HRS_D = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+// the days of the week a PDF covers, from its "Days:" line (0 = Sunday)
+function hrsDaysOf(lab) { const L = String(lab || '').toLowerCase(), ix = w => ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].findIndex(d => w.startsWith(d));
+  const m = L.match(/(sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?\s*(?:to|-|–)\s*(sun|mon|tue|wed|thu|fri|sat)/);
+  if (m) { const a = ix(m[1]), b = ix(m[2]), out = []; for (let d = a; ; d = (d + 1) % 7) { out.push(d); if (d === b || out.length > 7) break; } return out; }
+  return [...new Set((L.match(/(sun|mon|tue|wed|thu|fri|sat)/g) || []).map(ix))]; }
+const dec = m => Math.round(m / 60 * 100) / 100, decF = v => v.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+let hrsDayRows = [];
+function renderHrsDays() { const by = HRS_D.map(() => []); hrsRows.forEach(r => hrsDaysOf(r.label).forEach(d => by[d].push(r)));
+  hrsDayRows = by.map((rs, d) => { if (!rs.length) return { day: HRS_D[d], src: '', none: true };
+    const S = k => rs.reduce((t, r) => t + r[k], 0); const bus = dec(S('svc')), duty = dec(S('dLess')), paid = dec(S('pLess'));
+    return { day: HRS_D[d], src: rs.map(r => r.name).join(' + '), two: rs.length > 1, bus, allow: Math.round((duty - bus) * 100) / 100, duty, paid }; });
+  const T = k => Math.round(hrsDayRows.reduce((t, r) => t + (r[k] || 0), 0) * 100) / 100;
+  $('hrs_dBody').innerHTML = hrsDayRows.map(r => r.none ? `<tr><td>${r.day}</td><td class="x">no PDF for this day</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>`
+    : `<tr><td>${r.day}</td><td class="${r.two ? 'x' : ''}">${esc(r.src)}</td><td class="n">${decF(r.bus)}</td><td class="n">${decF(r.allow)}</td><td class="n">${decF(r.duty)}</td><td class="n">${decF(r.paid)}</td></tr>`).join('');
+  $('hrs_dFoot').innerHTML = `<tr><td colspan="2">Total</td><td class="n">${decF(T('bus'))}</td><td class="n">${decF(T('allow'))}</td><td class="n">${decF(T('duty'))}</td><td class="n">${decF(T('paid'))}</td></tr>`;
+  const miss = hrsDayRows.filter(r => r.none).map(r => r.day), two = hrsDayRows.filter(r => r.two).map(r => r.day);
+  $('hrs_dNote').textContent = 'Allowances = duty time − bus hours. Hours are h:mm ÷ 60, to 2 decimals; the total is the sum of the days, as in the tracker.'
+    + (miss.length ? ` No PDF for ${miss.join(', ')}: add it to the job.` : '') + (two.length ? ` More than one PDF covers ${two.join(', ')}: they are added together.` : ''); }
+$('hrsCopyDay').onclick = async () => { const t = hrsDayRows.map(r => r.none ? ['', '', '', ''] : [r.bus, r.allow, r.duty, r.paid].map(v => v.toFixed(2))).map(r => r.join('\t')).join('\r\n');
+  const b = $('hrsCopyDay'); try { await navigator.clipboard.writeText(t); b.textContent = 'Copied – paste into Sunday’s Bus Hours cell'; } catch (e) { b.textContent = 'Could not copy'; } setTimeout(() => { b.textContent = 'Copy days for tracker'; }, 3000); };
+function renderHrs() { const job = jobs.find(j => j.id === jobId); hrsRows = crewHours(files);
+  const W = k => hrsRows.reduce((t, r) => t + r[k] * r.days, 0), N = hrsRows.reduce((t, r) => t + r.n * r.days, 0);
+  $('hrs_job').textContent = job ? `${job.name} · ${files.length} PDF${files.length === 1 ? '' : 's'}` : '';
+  $('hrs_body').innerHTML = hrsRows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.label)}</td><td class="n">${r.days}</td><td class="n">${r.n}</td><td class="n">${hmF(r.bus)}</td><td class="n">${r.staff ? hmF(r.staff) : '–'}</td><td class="n">${hmF(r.svc)}</td><td class="n">${hmF(r.duty)}</td><td class="n">${r.sDuty ? hmF(r.sDuty) : '–'}</td><td class="n">${hmF(r.dLess)}</td><td class="n">${hmF(r.paid)}</td><td class="n">${r.sPaid ? hmF(r.sPaid) : '–'}</td><td class="n">${hmF(r.pLess)}</td><td class="n ${r.extra ? 'x' : ''}">${r.extra ? hmF(r.extra) : '–'}</td></tr>`).join('');
+  $('hrs_foot').innerHTML = `<tr><td colspan="3">Week total (× days a week)</td><td class="n">${N}</td><td class="n">${hmF(W('bus'))}</td><td class="n">${hmF(W('staff'))}</td><td class="n">${hmF(W('svc'))}</td><td class="n">${hmF(W('duty'))}</td><td class="n">${hmF(W('sDuty'))}</td><td class="n">${hmF(W('dLess'))}</td><td class="n">${hmF(W('paid'))}</td><td class="n">${hmF(W('sPaid'))}</td><td class="n">${hmF(W('pLess'))}</td><td class="n">${hmF(W('extra'))}</td></tr>`;
+  const sd = hrsRows.filter(r => r.sd.length).map(r => `${r.name}: ${r.sd.join(', ')}`);
+  $('hrs_notes').textContent = (sd.length ? 'Staff bus pieces: ' + sd.join(' · ') + '. ' : 'No staff bus pieces found. ') + 'Staff duty time is the part of a duty not spent on its service pieces (each with its own book on / book off), so it takes in the paid break and book off; a duty with only staff pieces counts whole. Paid time is the Pay Time column on Sunday and the duty time on other days.'; renderHrsDays(); }
+$('hrsBtn').onclick = () => { if (!files.length) { const st = $('status'); st.textContent = 'Upload the duty PDFs first.'; st.classList.add('err'); return; }
+  $('hrs_staff').value = staffPre().join(', '); renderHrs(); showDialog('hrsDlg'); };
+$('hrs_staff').addEventListener('change', () => { rules.staffBoards = $('hrs_staff').value; saveRules(); renderHrs(); });
+const hrsTable = sep => { const H = ['PDF', 'Days', 'Days a week', 'Duties', 'Bus hours', 'Staff bus', 'Bus hours less staff bus', 'Duty time', 'Staff duty time', 'Duty time less staff', 'Paid time', 'Staff paid time', 'Paid time less staff', 'Paid more than duty'];
+  const W = k => hrsRows.reduce((t, r) => t + r[k] * r.days, 0), q = v => sep === ',' && /[",]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
+  return [H].concat(hrsRows.map(r => [r.name, r.label, r.days, r.n, hmF(r.bus), hmF(r.staff), hmF(r.svc), hmF(r.duty), hmF(r.sDuty), hmF(r.dLess), hmF(r.paid), hmF(r.sPaid), hmF(r.pLess), hmF(r.extra)]),
+    [['Week total', '', '', hrsRows.reduce((t, r) => t + r.n * r.days, 0), hmF(W('bus')), hmF(W('staff')), hmF(W('svc')), hmF(W('duty')), hmF(W('sDuty')), hmF(W('dLess')), hmF(W('paid')), hmF(W('sPaid')), hmF(W('pLess')), hmF(W('extra'))]]).map(r => r.map(q).join(sep)).join('\r\n'); };
+$('hrsCopy').onclick = async () => { try { await navigator.clipboard.writeText(hrsTable('\t')); $('hrsCopy').textContent = 'Copied – paste into Excel or Sheets'; } catch (e) { $('hrsCopy').textContent = 'Could not copy'; } setTimeout(() => { $('hrsCopy').textContent = 'Copy table'; }, 2500); };
+$('hrsSave').onclick = async () => { const job = jobs.find(j => j.id === jobId); await saveFile(`Bus crew hours ${job ? job.name : ''}.csv`.replace(/[\\/:*?"<>|]/g, '-'), hrsTable(','), 'text/csv'); };
 $('copyCsv').addEventListener('click', async () => {
   const { csv, n } = errorCsv(); const rows = { length: n + 1 };
   const b = $('copyCsv');
