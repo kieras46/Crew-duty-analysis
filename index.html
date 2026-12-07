@@ -194,6 +194,12 @@ td.tot small { font-size: 12px; font-weight: 600 } .okc { color: var(--ok) } .ov
 .opRow small { display: block; color: var(--muted); margin-top: 2px }
 .fdPanel { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 12px 14px; margin: 0 0 14px }
 .fdPanel h3 { margin: 0 0 4px; font-size: 15px }
+.dcRanges summary { cursor: pointer; list-style: none } .dcRanges summary::-webkit-details-marker { display: none } .dcRanges summary h3::before { content: '▸ '; color: var(--muted) } .dcRanges[open] summary h3::before { content: '▾ ' }
+.dcRangeT td.c { text-align: center } .dcRangeT input[type=checkbox] { width: auto; min-width: 0 } .dcRangeT .dcSub { min-width: 70px } .dcRangeT .dcRoutes { min-width: 130px; font-family: inherit }
+#totDlg { width: min(1100px, calc(100vw - 32px)); max-width: none } .totT td:nth-child(2) { white-space: normal; max-width: 220px }
+.totT .totIn { width: 64px; text-align: right; font-family: var(--mono); font-size: 13px; padding: 2px 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg) }
+.totT td.sp { background: color-mix(in srgb, #22a447 12%, transparent) } .totT tfoot tr.t5 td { background: color-mix(in srgb, #0d5aa7 10%, transparent) } .totT tfoot tr.t4 td { background: color-mix(in srgb, #22a447 14%, transparent); border-top: 0 } .totT tfoot tr.tt td { border-top: 1px solid var(--line) } .totT tfoot tr.tt td.sp { background: color-mix(in srgb, #f08c00 30%, transparent) }
+#tot_staff span { margin-right: 4px } .costT small.dec { color: var(--muted); font-size: 11px; margin-left: 4px } .costT td { white-space: nowrap } .totSet { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; font-size: 14px } .totSet label { display: flex; gap: 8px; align-items: center } .totSet select { max-width: 340px } #tot_ot { width: 64px; font-family: var(--mono) } .totT small.ot { color: var(--accent); font-family: inherit; font-size: 11.5px; white-space: nowrap } .totT tfoot tr.tot td { font-weight: 600; color: var(--accent); border-top: 1px solid var(--line) } #tot_staff em { font-style: normal; font-weight: 600 }
 .fdGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 8px }
 .fdGrid label { display: grid; gap: 4px; font-size: 13px; font-weight: 600 }
 .fdGrid input { width: 100%; box-sizing: border-box; font-family: ui-monospace, Menlo, monospace }
@@ -490,7 +496,7 @@ body.rotaMode header, body.rotaMode #drop, body.rotaMode #jobsSec { display: non
       <h1>WB <span>Crew Duty</span> Check</h1>
       <p class="sub">Upload a “WB CREW DUTY SUMMARY” PDF. The tool reads every duty and checks compass, relief and time on bus against the rules below. You can change a duty’s type by hand in the table.</p>
     </div>
-    <div class="hbtns"><button class="btn primary" id="hrsBtn" type="button" title="Bus hours, staff bus, duty time and paid time of the job, per PDF and for the week">Bus / crew hours</button><button class="btn" id="copyCsv" type="button">Copy errors (CSV)</button><button class="btn" id="dlCsv" type="button">Download errors (CSV)</button></div>
+    <div class="hbtns"><button class="btn primary" id="totBtn" type="button" title="Duties per rota (MF, Sat, Sun), Sunday on rota and rota lines, as in the WB duties total sheet">Duties total</button><button class="btn primary" id="hrsBtn" type="button" title="Bus hours, staff bus, duty time and paid time of the job, per PDF and for the week">Bus / crew hours</button><button class="btn" id="copyCsv" type="button">Copy errors (CSV)</button><button class="btn" id="dlCsv" type="button">Download errors (CSV)</button></div>
   </header>
 
   <div class="drop" id="drop">
@@ -555,6 +561,14 @@ body.rotaMode header, body.rotaMode #drop, body.rotaMode #jobsSec { display: non
       <label for="r_fd_sun">Sunday <input type="text" id="r_fd_sun" spellcheck="false"><small id="fdn_sun"></small></label>
     </div>
   </section>
+
+  <details class="fdPanel dcRanges" id="dcRanges" open>
+    <summary><h3>Rotas and duty numbers <small class="note" id="dcRangeGar"></small></h3></summary>
+    <p class="note" style="margin:0">One list for this garage: the same rotas are in Driver assignment and give the duty numbers of the sub rotas in the Rota Editor Tool. <b>Sub rota</b> links a rota to its sub rota code in a rota file (empty = the same name). Ranges comma-separated, e.g. <code>201-301, 2401</code>, or <code>ANY</code> for a rota without its own duties; Friday duties (F…) without the letter. When ranges overlap, the narrowest wins (790-799 goes to Soho 4 day, not Soho 701-799).</p>
+    <div class="rtab"><table class="rangeT dcRangeT"><thead><tr><th>Rota</th><th>Sub rota</th><th>Routes</th><th>Mon–Thu</th><th>Fri (F…)</th><th>Sat</th><th>Sun</th><th>4 day</th><th></th></tr></thead><tbody id="dcRangeBody"></tbody></table></div>
+    <datalist id="dcSubList"></datalist>
+    <p class="note" id="dcRangeNote" style="margin:4px 0 0"></p>
+  </details>
 
   <section id="jobSec" hidden>
     <div class="jobHead">
@@ -646,6 +660,13 @@ body.rotaMode header, body.rotaMode #drop, body.rotaMode #jobsSec { display: non
     </section>
   </div>
 
+  <dialog id="totDlg" class="dlg wide" aria-labelledby="totT"><h3 id="totT">Duties total</h3>
+  <p class="note" id="tot_title"></p>
+  <div class="totSet"><label for="tot_rj">Sunday on rota and lines from rota job <select id="tot_rj"></select></label><label for="tot_ot">OT pieces: straight duties under <input type="text" id="tot_ot" class="w3" aria-describedby="tot_note"></label></div>
+  <div class="hrsWrap"><table class="hrsT totT"><thead><tr><th>Rota</th><th>Routes</th><th class="n">MF</th><th class="n">SAT</th><th class="n">SUN</th><th class="n">Sunday<br>on rota</th><th class="n">Total<br>rota lines</th><th class="n">Total rota lines<br>with spare</th></tr></thead><tbody id="tot_body"></tbody><tfoot id="tot_foot"></tfoot></table></div>
+  <p class="note" id="tot_staff"></p>
+  <p class="note" id="tot_note"></p>
+  <div class="dBtns"><button type="button" class="btn" id="totCopy">Copy table</button><button type="button" class="btn" id="totSave">Save CSV</button><button type="button" class="btn" data-close="totDlg">Close</button></div></dialog>
   <dialog id="hrsDlg" class="dlg wide" aria-labelledby="hrsT"><h3 id="hrsT">Bus / crew hours</h3>
   <p class="note" id="hrs_job"></p>
   <label class="ckRow" for="hrs_staff" style="align-items:center">Staff bus boards start with <input type="text" id="hrs_staff" style="flex:1;min-width:0" aria-describedby="hrs_staffNote"></label>
@@ -787,12 +808,15 @@ body.rotaMode header, body.rotaMode #drop, body.rotaMode #jobsSec { display: non
       <fieldset class="moves"><legend>Week types</legend>
         <label for="sr_wt">Set every line to</label><select id="sr_wt"><option value="any">Any</option><option value="mix">Mix</option><option value="early">Early</option><option value="mid">Midday</option><option value="lm">L/M</option><option value="late">Late</option></select><button type="button" class="btn" id="sr_wtAll">Apply to all lines</button>
         <small id="sr_wtInfo"></small><small>Each line can also be set in the grid under its number. Any: no limit · Mix: E, M and no type · Early: E · Midday: M and no type · L/M: L and M · Late: L. Splits (S) only in Any, Mix, Early and Midday weeks.</small></fieldset>
+      <fieldset class="moves"><legend>Pay (schedule cost)</legend>
+        <select id="sr_pay" aria-label="Pay rule"><option value="min">Minimum week value, excess × rate</option><option value="asis">As worked: no minimum, no excess rate</option></select>
+        <small>Minimum: a short line is paid up to the minimum week value above, hours over it at the excess rate (Main rota settings, 1.25). As worked: part time and overtime rotas such as PTS, SUOT, OLPT.</small></fieldset>
       <fieldset class="moves"><legend>Split duties (S)</legend>
         <label for="sr_split">At most 1 split every</label><input type="text" id="sr_split" class="w3"> <span>weeks</span>
         <small>0 = no limit (school and split rotas such as SCH). Counted over consecutive lines in rota order.</small></fieldset>
       <fieldset class="moves"><legend>Duty numbers of this rota</legend>
         <div class="dGrid rgGrid"><label for="sr_rg_mt">Mon–Thu</label><input type="text" id="sr_rg_mt" placeholder="e.g. 1-99"><label for="sr_rg_fri">Fri (F…)</label><input type="text" id="sr_rg_fri"><label for="sr_rg_sat">Sat</label><input type="text" id="sr_rg_sat"><label for="sr_rg_sun">Sun</label><input type="text" id="sr_rg_sun"></div>
-        <small>Ranges, comma-separated, e.g. 201-399, 2401. Used for the Subset filter, duties on no rota, Auto-fill and Balance weeks.</small></fieldset>
+        <small>Ranges, comma-separated, e.g. 201-399, 2401. Used for the Subset filter, duties on no rota, Auto-fill and Balance weeks. Kept in the garage’s rota list (Duty check → Rotas and duty numbers), so the next rota file and Driver assignment use the same numbers.</small></fieldset>
       <p class="status err" id="sr_msg"></p>
       <div class="dBtns"><button type="button" class="btn primary" id="subOk">OK</button><button type="button" class="btn" data-close="subDlg">Cancel</button></div>
     </dialog>
@@ -808,6 +832,7 @@ body.rotaMode header, body.rotaMode #drop, body.rotaMode #jobsSec { display: non
         <label for="mr_l">Type L: sign off from</label><input type="text" id="mr_l">
         <label for="mr_m">Type M: sign off from</label><input type="text" id="mr_m">
         <label for="mr_s4">Sunday 4 Day pay = duty value ×</label><input type="text" id="mr_s4">
+        <label for="mr_ex">Excess hours paid ×</label><input type="text" id="mr_ex" title="Hours over the minimum week value, on rotas paid by the minimum rule (Schedule cost in the statistics)">
       </div>
       <label class="cbrow"><input type="checkbox" id="mr_incl"> Include rest day pay in weekly total</label>
       <p class="note" style="margin:6px 0 0">OmniROTA stores only the duty value for Sunday 4 Day duties. Their pay value is the duty value with the 16% premium (× 1.16, marked * in the duty list). Save for OmniROTA writes this pay value into the .ORD file. Which duties are 4 Day is set by the 4 Day numbers under Duty check → Rules.</p>
@@ -1517,6 +1542,11 @@ function daysOfLabel(label) {
   return [...out];
 }
 const groupOfDays = ds => ds.some(d => ['mon', 'tue', 'wed', 'thu'].includes(d)) ? 'mt' : ds.includes('fri') ? 'fri' : ds.includes('sat') ? 'sat' : 'sun';
+// the rota a duty number belongs to: when ranges overlap (Soho 701-799 and Soho 4 day 790-799), the narrowest range wins
+function rotaOfNum(num, g) { let best = '', bw = Infinity;
+  ROTAS.forEach(r => String((asg.ranges[r] || {})[g] || '').split(',').forEach(x => { const m = x.trim().match(/^(\d+)\s*[-–]\s*(\d+)$/);
+    const w = m ? (num >= +m[1] && num <= +m[2] ? +m[2] - +m[1] : Infinity) : (x.trim() !== '' && +x.trim() === num ? 0 : Infinity); if (w < bw) { bw = w; best = r; } }));
+  return best; }
 function inRanges(num, spec) {
   return String(spec || '').split(',').some(r => { const m = r.trim().match(/^(\d+)\s*[-–]\s*(\d+)$/); if (m) return num >= +m[1] && num <= +m[2]; return r.trim() !== '' && +r.trim() === num; });
 }
@@ -1533,7 +1563,7 @@ function jobInfo(job) {
       if (p0.bookOn === undefined) oldData = true;
       const s = hhmm(p0.bookOn); let e = hhmm(pl.bookOff); if (s != null && e != null && e < s) e += 1440;
       const num = parseInt(String(d.duty).replace(/^\D+/, ''), 10);
-      const rota = ROTAS.find(r => inRanges(num, (asg.ranges[r] || {})[g])) || '';
+      const rota = rotaOfNum(num, g);
       return { no: d.duty, num, pay: d.totals.pay, s, e, maxRelief: d.reliefs.length ? Math.max(...d.reliefs) : null,
         routes: d.pieces.map(p => String(p.b || '').split('/')[0]).filter(Boolean), valid: !ev[i].nIssues, iss: ev[i].issues, cls: ev[i].type, fi, g, rota };
     });
@@ -1962,7 +1992,17 @@ const isDutyVal = v => !!v && !isRD(v) && !isSP(v);
 const curRota = () => rotaFile && rotaFile.rotas.find(r => r.code === rotaSel);
 // duty numbers of each sub rota (ranges per Mon–Thu, Fri, Sat, Sun)
 const dayGroup = d => d === 'sun' ? 'sun' : d === 'sat' ? 'sat' : d === 'fri' ? 'fri' : 'mt';
-const rgOf = code => (rotaFile && rotaFile.ranges && rotaFile.ranges[code]) || null;
+// the garage's shared rota list (Duty check / Driver assignment) wins: the entry linked to this sub rota, else the WB name, else the same name
+const normCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function sharedRgName(code) { const R = asg.ranges || {}, c = normCode(code), ks = Object.keys(R); if (!c) return null;
+  const linked = ks.find(k => R[k] && R[k].code && normCode(R[k].code) === c); if (linked) return linked;
+  const wb = (window.profSel || 'g1') === 'g1' && ROTA_CODE_NAME[c]; if (wb && R[wb] && !R[wb].code) return wb;
+  return ks.find(k => R[k] && !R[k].code && normCode(k) === c) || null; }
+const rgOf = code => { const n = sharedRgName(code), e0 = n && asg.ranges[n];
+  const e = e0 && Object.assign({}, e0, ...['mt', 'fri', 'sat', 'sun'].map(k => ({ [k]: /^\s*any\b/i.test(String(e0[k] || '')) ? '' : e0[k] }))); // ANY = no duty numbers of its own
+  if (e && ['mt', 'fri', 'sat', 'sun'].some(k => String(e[k] || '').trim())) return e;
+  if (e0 && ['mt', 'fri', 'sat', 'sun'].some(k => String(e0[k] || '').trim())) return e;
+  return (rotaFile && rotaFile.ranges && rotaFile.ranges[code]) || null; };
 const hasRanges = code => { const g = rgOf(code); return !!g && ['mt', 'fri', 'sat', 'sun'].some(k => String(g[k] || '').trim()); };
 // in a Bank Holiday Monday copy (f.bhm) Monday runs Sunday duties
 const dayGroupF = d => d === 'mon' && rotaFile && rotaFile.bhm ? 'sun' : dayGroup(d);
@@ -2596,6 +2636,23 @@ function checksHtml() {
   </div>`;
 }
 // ---- global statistics: every sub rota of the job ----
+// ---- Schedule cost ----
+// Minimum rule: a short week is paid up to the minimum (make up), every minute over the minimum at the excess rate (1.25).
+// As worked: paid what the line has, no minimum and no enhanced rate (PTS, SUOT, OLPT by default).
+const exRate = () => +asg.exRate > 0 ? +asg.exRate : 1.25;
+const PAY_ASIS = /^(PTS|SUOT|OLPT)$/;
+const payRule = r => (r.cfg && r.cfg.pay) || (PAY_ASIS.test(r.code) ? 'asis' : 'min');
+function rotaCost(r) { const a = rotaA && rotaA.res[r.code]; if (!a) return null; const c = r.cfg, rule = payRule(r), k = exRate();
+  let worked = 0, mu = 0, ex = 0; a.lines.forEach(x => { worked += x.total; if (rule === 'min') { if (x.total < c.min) mu += c.min - x.total; else ex += x.total - c.min; } });
+  return { rule, n: a.lines.length, min: c.min, worked, mu, ex, exPaid: ex * k, paid: rule === 'min' ? worked + mu - ex + ex * k : worked }; }
+const hmD = m => `${fmt(Math.round(m))} <small class="dec">${(m / 60).toFixed(2)}</small>`;
+const costRow = (lab, o, extra) => `<tr${extra || ''}><th>${lab}</th><td>${o.n}</td><td>${o.rule === 'min' ? fmt(o.min) : o.rule === 'asis' ? 'as worked' : ''}</td><td>${hmD(o.worked)}</td><td>${o.mu ? hmD(o.mu) : '–'}</td><td>${o.ex ? hmD(o.ex) : '–'}</td><td>${o.ex ? hmD(o.exPaid) : '–'}</td><td><b>${hmD(o.paid)}</b></td></tr>`;
+const costHead = () => `<thead><tr><th></th><th>Lines</th><th>Minimum</th><th>Hours worked</th><th>Make up</th><th>Excess over minimum</th><th>Excess paid × ${exRate()}</th><th>Paid hours</th></tr></thead>`;
+const costNote = () => `<p class="note">Paid hours: on a minimum rota every line is paid at least the minimum (make up), and every hour over the minimum is paid × ${exRate()}; an "as worked" rota (PTS, SUOT, OLPT) is paid the hours on its lines. Rule per sub rota in Sub rota settings, rate in Main rota settings. Small figures are decimal hours.</p>`;
+function costStats() { const rows = rotaFile.rotas.map(r => [r, rotaCost(r)]).filter(x => x[1]); if (!rows.length) return '';
+  const T = { n: 0, min: 0, rule: 'min', worked: 0, mu: 0, ex: 0, exPaid: 0, paid: 0 }; rows.forEach(([, o]) => ['n', 'worked', 'mu', 'ex', 'exPaid', 'paid'].forEach(k => T[k] += o[k]));
+  return `<h4>Schedule cost</h4><div class="tablebox"><table class="statT gT costT">${costHead()}<tbody>${rows.map(([r, o]) => costRow(esc(r.code), o, ` data-code="${esc(r.code)}" tabindex="0"`)).join('')}</tbody>
+    <tfoot>${costRow('Total', Object.assign(T, { rule: 'sum' }))}</tfoot></table></div>${costNote()}`; }
 function globalStats() {
   if (!rotaA) return ''; let T = { n: 0, short: 0, mu: 0, best: 0, long: 0, ex: 0, expd: 0, work: 0, rd: 0, sp: 0, inc: 0, pr: 0 };
   const rows = rotaFile.rotas.map(r => { const a = rotaA.res[r.code]; if (!a) return ''; const c = r.cfg; const L = a.lines; const n = L.length;
@@ -2611,7 +2668,7 @@ function globalStats() {
   const d = T.work - T.expd;
   return checksHtml() + `<p class="note">All ${rotaFile.rotas.length} sub rotas of ${esc(rotaFile.name)}. Click a sub rota to open it. "Lowest make up" is the least make up time possible with the hours on that rota.</p>
     <div class="tablebox"><table class="statT gT"><thead><tr><th>Sub rota</th><th>Lines</th><th>Week min–max</th><th>Average week</th><th>Short weeks</th><th>Make up</th><th>Lowest make up</th><th>Long weeks</th><th>Excess hours</th><th>Expected hours</th><th>Hours worked</th><th>Excess (+/−)</th><th>Roster hours</th><th>RD</th><th>SP</th><th>Incom&shy;plete</th><th>Prob&shy;lems</th></tr></thead>
-    <tbody>${rows}</tbody><tfoot><tr><th>Total</th><td>${T.n}</td><td></td><td>${T.n ? fmt(Math.round(T.work / T.n)) : ''}</td><td>${T.short}</td><td>${fmt(T.mu)}</td><td>${fmt(T.best)}</td><td>${T.long}</td><td>${fmt(T.ex)}</td><td>${fmt(T.expd)}</td><td>${fmt(T.work)}</td><td class="${d < 0 ? 'e' : ''}">${d < 0 ? '−' : '+'}${fmt(Math.abs(d))}</td><td>${fmt(T.work + T.mu)}</td><td>${T.rd}</td><td>${T.sp}</td><td>${T.inc}</td><td>${T.pr}</td></tr></tfoot></table></div>`;
+    <tbody>${rows}</tbody><tfoot><tr><th>Total</th><td>${T.n}</td><td></td><td>${T.n ? fmt(Math.round(T.work / T.n)) : ''}</td><td>${T.short}</td><td>${fmt(T.mu)}</td><td>${fmt(T.best)}</td><td>${T.long}</td><td>${fmt(T.ex)}</td><td>${fmt(T.expd)}</td><td>${fmt(T.work)}</td><td class="${d < 0 ? 'e' : ''}">${d < 0 ? '−' : '+'}${fmt(Math.abs(d))}</td><td>${fmt(T.work + T.mu)}</td><td>${T.rd}</td><td>${T.sp}</td><td>${T.inc}</td><td>${T.pr}</td></tr></tfoot></table></div>` + costStats();
 }
 function renderRota(reveal) {
   if (!$('rotaView').hidden) renderRjobs();
@@ -2702,7 +2759,7 @@ function fillSubDialog() { const r = curRota(); const c = r.cfg;
   { const g = rgOf(r.code) || {}; ['mt', 'fri', 'sat', 'sun'].forEach(k => $('sr_rg_' + k).value = g[k] || ''); }
   $('sr_min').value = fmt(c.min); $('sr_max').value = fmt(c.max); $('sr_sp').value = fmt(c.sp); $('sr_rd').value = fmt(c.rd); $('sr_rest').value = fmt(c.rest);
   document.querySelectorAll('input[name="sr_moves"]').forEach(x => x.checked = x.value === c.moves); $('sr_msg').textContent = '';
-  $('sr_split').value = c.splitEvery || 0;
+  $('sr_split').value = c.splitEvery || 0; $('sr_pay').value = payRule(r);
   const cnt = {}; r.lines.forEach(l => { const k = l.wt || 'any'; cnt[k] = (cnt[k] || 0) + 1; }); $('sr_wtInfo').textContent = 'Now: ' + WTYPES.filter(([k]) => cnt[k]).map(([k, t]) => `${t} ${cnt[k]}`).join(', '); }
 function renderCtypes(list) {
   $('ctBody').innerHTML = list.map((c, i) => `<tr>
@@ -2725,7 +2782,7 @@ function readCtypes() {
 }
 function fillMainDialog() { const s = rotaFile.set;
   $('mr_depot').value = rotaFile.depot || ''; $('mr_date').value = s.startDate || ''; $('mr_rd').value = s.rdCode; $('mr_sp').value = s.spCode; $('mr_file').value = rotaFile.name;
-  $('mr_incl').checked = !!s.includeRd; $('mr_e').value = clock(s.earlyOff); $('mr_s4').value = String(sun4Factor()); renderCtypes(s.customTypes || []); $('mr_l').value = clock(s.lateOff); $('mr_m').value = clock(s.midOff); $('mr_msg').textContent = ''; }
+  $('mr_incl').checked = !!s.includeRd; $('mr_e').value = clock(s.earlyOff); $('mr_s4').value = String(sun4Factor()); $('mr_ex').value = String(exRate()); renderCtypes(s.customTypes || []); $('mr_l').value = clock(s.lateOff); $('mr_m').value = clock(s.midOff); $('mr_msg').textContent = ''; }
 function rotaStats() {
   const r = curRota(); const a = rotaA && rotaA.res[r.code]; if (!a) return '';
   const L = a.lines, cfg = r.cfg, n = L.length; const T = L.map(x => x.total);
@@ -2749,6 +2806,7 @@ function rotaStats() {
       ${f('Lines with rest under ' + fmt(cfg.rest), L.filter(x => x.issues.some(t => t.startsWith('rest'))).length)}</div></div>
     <p class="note">Make up time: hours needed to bring every short week up to the minimum. Total excess hours: hours above the minimum on the long weeks (over the maximum). Total roster hours = hours worked + make up time. SP days count as ${fmt(cfg.sp)}${rotaFile.set.includeRd ? `, rest days as ${fmt(cfg.rd)}` : ''}.</p>
     <div class="tablebox"><table class="statT"><thead><tr><th></th><th>Duties</th><th>RD</th><th>SP</th><th>Empty</th><th>Duties on no rota</th></tr></thead><tbody>${per}</tbody></table></div>
+    ${(() => { const o = rotaCost(r); return o ? `<h4>Schedule cost</h4><div class="tablebox"><table class="statT costT">${costHead()}<tbody>${costRow(esc(r.code), o)}</tbody></table></div>${costNote()}` : ''; })()}
     <h4>Problems (${issues.length})</h4>${issues.length ? `<ul class="statL">${issues.join('')}</ul>` : '<p class="g">No problems.</p>'}
     ${hasRanges(r.code) ? `<h4>${esc(r.code)} duty numbers on no rota</h4>${free ? `<ul class="statL">${free}</ul>` : '<p class="g">All are on a rota.</p>'}` : ''}`;
 }
@@ -2985,7 +3043,7 @@ function bhmBuild(f, rule) {
   ctx.forEach(c => { c.open = c.L.map((_, li) => li).filter(li => c.monWork[li] && !c.sunDu[li]); });
   if (rule === 'westbrom') [false, true].forEach(anyRota => ctx.forEach(c => c.open.forEach(li => { if (c.L[li].cells[1].v || isRD(c.L[li].cells[2].v)) return;
     // then Sunday duties from other sub rotas, but only those in this sub rota's subset (its Sunday duty numbers, e.g. Soho duties on SOHO)
-    const pool = anyRota ? sun.filter(du => inRanges(du.num, ((f.ranges || {})[c.r.code] || {}).sun)).map(du => du.no) : c.pool; const du = c.near(li, monOf(c.oldMon[li]), pool); if (du) { c.set(li, du.no); used.add(du.no); c.st.extra++; } })));
+    const pool = anyRota ? sun.filter(du => inRanges(du.num, (rgOf(c.r.code) || {}).sun)).map(du => du.no) : c.pool; const du = c.near(li, monOf(c.oldMon[li]), pool); if (du) { c.set(li, du.no); used.add(du.no); c.st.extra++; } })));
   ctx.forEach(c => { c.L.forEach((l, li) => { if (c.monWork[li] && !l.cells[1].v) { c.set(li, sp); c.st.sp++; } });
     c.pool.forEach(no => { if (!used.has(no)) c.st.unused.push(no); }); });
   return stats;
@@ -3452,8 +3510,12 @@ function initRota() {
     if (code !== r.code && rotaFile.rotas.some(x => x.code === code)) { m.textContent = `A rota called ${code} already exists.`; return; }
     const se = parseInt($('sr_split').value, 10); if (!(se >= 0)) { m.textContent = 'Write the split rule as a number of weeks, or 0 for no limit.'; return; }
     pushUndo('sub rota settings ' + r.code);
-    Object.assign(r.cfg, vals, { splitEvery: se, rdWeek: $('sr_rdw').value === 'none' ? -1 : (parseInt($('sr_rdw').value, 10) || 0), startWeek: parseInt($('sr_week').value, 10) || 1, moves: (document.querySelector('input[name="sr_moves"]:checked') || {}).value || 'down' });
+    Object.assign(r.cfg, vals, { splitEvery: se, rdWeek: $('sr_rdw').value === 'none' ? -1 : (parseInt($('sr_rdw').value, 10) || 0), startWeek: parseInt($('sr_week').value, 10) || 1, pay: $('sr_pay').value, moves: (document.querySelector('input[name="sr_moves"]:checked') || {}).value || 'down' });
+    const shN = sharedRgName(r.code);
     rotaFile.ranges = rotaFile.ranges || {}; rotaFile.ranges[r.code] = { mt: $('sr_rg_mt').value.trim(), fri: $('sr_rg_fri').value.trim(), sat: $('sr_rg_sat').value.trim(), sun: $('sr_rg_sun').value.trim() };
+    { const rg = rotaFile.ranges[r.code]; // kept in the garage's rota list, so Duty check, Driver assignment and the next rota file use the same numbers
+      if (shN) { const se = asg.ranges[shN]; ['mt', 'fri', 'sat', 'sun'].forEach(k => { if (rg[k] || !/^\s*any\b/i.test(String(se[k] || ''))) se[k] = rg[k]; }); se.code = code; } else if (['mt', 'fri', 'sat', 'sun'].some(k => rg[k])) asg.ranges[asg.ranges[code] ? code + ' (' + code + ')' : code] = Object.assign({ code }, rg);
+      if (typeof refreshRotaLists === 'function') { syncRotas(); saveAsg(); fillAsgSettings(); } }
     if (code !== r.code) { rotaFile.ranges[code] = rotaFile.ranges[r.code]; delete rotaFile.ranges[r.code]; r.code = code; rotaSel = code; }
     if (typeof curProfile === 'function' && curProfile()) { const pr = curProfile(); pr.subRanges = pr.subRanges || {}; pr.subRanges[code] = rotaFile.ranges[code]; storeProfile(); } // remembered for this garage's next rota
     saveRota(); closeDialog('subDlg'); renderRota(); };
@@ -3461,11 +3523,13 @@ function initRota() {
   $('ctBody').addEventListener('click', e => { const b = e.target.closest('[data-ctdel]'); if (!b) return; const keep = readCtypes().list.filter((c, i) => String(i) !== b.dataset.ctdel); renderCtypes(keep); });
   $('mainOk').onclick = () => { const m = $('mr_msg'); const s4 = parseFloat($('mr_s4').value.replace(',', '.'));
     if (!(s4 >= 1 && s4 < 3)) { m.textContent = 'Write the Sunday 4 Day factor as a number, for example 1.16 for a 16% premium.'; return; }
+    const exr = parseFloat($('mr_ex').value.replace(',', '.')); if (!(exr >= 1 && exr <= 3)) { m.textContent = 'Write the excess rate as a number, for example 1.25.'; return; }
     const e = parseClock($('mr_e').value), l = parseClock($('mr_l').value), mi = parseClock($('mr_m').value);
     if ([e, l, mi].some(v => v == null)) { m.textContent = 'Write the type times as hh:mm, for example 15:00.'; return; }
     const rd = $('mr_rd').value.trim().toUpperCase() || 'RD', sp = $('mr_sp').value.trim().toUpperCase() || 'SP';
     const ct = readCtypes(); if (ct.err) { m.textContent = ct.err; return; }
     pushUndo('main rota settings'); const s = rotaFile.set;
+    if (exr !== exRate()) { asg.exRate = exr; saveAsg(); }
     if (s4 !== sun4Factor()) { asg.sun4Factor = s4; saveAsg(); if (rotaFile.dif) Object.values(rotaFile.dif).forEach(l => l.forEach(du => { if (du.pay0 != null && !du.exact) du.pay = sun4Pay(du.pay0); })); }
     if (rd !== s.rdCode || sp !== s.spCode) rotaFile.rotas.forEach(r => r.lines.forEach(x => x.cells.forEach(c => { if (c.v === s.rdCode) c.v = rd; else if (c.v === s.spCode) c.v = sp; })));
     Object.assign(s, { startDate: $('mr_date').value, rdCode: rd, spCode: sp, includeRd: $('mr_incl').checked, earlyOff: e, lateOff: l, midOff: mi, customTypes: ct.list });
@@ -3655,6 +3719,131 @@ function afterSwitch() {
   renderGarages(); fillRules(); fillAsgSettings(); renderDrivers(); fillNrRange(); render(); renderAssignResults(); renderRota();
 }
 
+// ================= Rotas and duty numbers (shared) + Duties total report =================
+// One list per garage (asg.ranges): Duty check, Driver assignment and the Rota Editor Tool's sub rotas all use it.
+// Each entry: mt, fri, sat, sun (duty number ranges) and, for the report, code (sub rota), routes, four (4 day rota),
+// and hand-written numbers for rotas without duty numbers (mmf, msat, msun) or without a rota job (sunRota, spare).
+const TOT_G = [['mt', 'Mon–Thu'], ['fri', 'Fri (F…)'], ['sat', 'Sat'], ['sun', 'Sun']];
+const rgVal = v => /^\s*any\b/i.test(String(v || '')) ? '' : String(v || '').trim(); // ANY / any work = no duty numbers
+const rgHas = e => !!e && ['mt', 'fri', 'sat', 'sun'].some(k => rgVal(e[k]));
+const otMax = () => asg.otMax != null ? asg.otMax : 180; // straight duties shorter than this are overtime pieces
+const totNum = v => { const s = String(v == null ? '' : v).trim(); if (s === '') return null; const n = +s; return isFinite(n) && n >= 0 ? n : null; };
+
+function refreshRotaLists() { syncRotas(); saveAsg(); fillAsgSettings(); try { renderDrivers(); renderAssignResults(); } catch (e) {} try { if (typeof rotaFile !== 'undefined' && rotaFile) renderRota(); } catch (e) {} }
+
+// sub rota codes of the open rota job, for the Sub rota column
+const totSubCodes = () => (typeof rotaFile !== 'undefined' && rotaFile ? rotaFile.rotas.map(r => r.code) : []);
+const totLinked = name => { const f = typeof rotaFile !== 'undefined' ? rotaFile : null; if (!f) return ''; const r = f.rotas.find(x => sharedRgName(x.code) === name); return r ? r.code : ''; };
+
+function renderDcRanges() { const body = $('dcRangeBody'); if (!body) return; const R = asg.ranges || {};
+  $('dcRangeGar').textContent = curProfile() ? '· ' + curProfile().name : '';
+  $('dcSubList').innerHTML = totSubCodes().map(c => `<option value="${esc(c)}">`).join('');
+  body.innerHTML = Object.keys(R).map(k => { const e = R[k] || {}, lk = totLinked(k);
+    return `<tr><th scope="row"><input type="text" class="rotaName" data-rn="${esc(k)}" value="${esc(k)}" aria-label="Rota name ${esc(k)}"></th>`
+      + `<td><input type="text" class="dcSub" data-r="${esc(k)}" data-f="code" list="dcSubList" value="${esc(e.code || '')}" placeholder="${esc(lk || '–')}" aria-label="${esc(k)} sub rota in the Rota Editor Tool"></td>`
+      + `<td><input type="text" class="dcRoutes" data-r="${esc(k)}" data-f="routes" value="${esc(e.routes || '')}" placeholder="e.g. 47, 49, 74" aria-label="${esc(k)} routes"></td>`
+      + TOT_G.map(([g, lab]) => `<td><input type="text" data-r="${esc(k)}" data-f="${g}" value="${esc(e[g] || '')}" aria-label="${esc(k)} ${lab} duty numbers"></td>`).join('')
+      + `<td class="c"><input type="checkbox" data-r="${esc(k)}" data-f="four" ${e.four ? 'checked' : ''} aria-label="${esc(k)} is a 4 day rota"></td>`
+      + `<td><button type="button" class="btn small danger" data-rdel="${esc(k)}" aria-label="Remove ${esc(k)}">×</button></td></tr>`; }).join('')
+    + `<tr><td colspan="9"><button type="button" class="btn small" id="dcRotaAdd">Add rota</button></td></tr>`;
+  dcCounts(); }
+
+// how many duties of the open Duty check job fall in each rota's numbers
+function dcCounts() { const el = $('dcRangeNote'); if (!el) return; const job = jobs.find(j => j.id === jobId);
+  if (!job || !job.files.length) { el.textContent = 'Open a job with duty PDFs to see how many of its duties each rota gets.'; return; }
+  const t = dutyTotals(job); const off = t.none;
+  el.textContent = `This job: ${t.rows.filter(r => r.ranged).map(r => `${r.name} ${r.mf}/${r.sat}/${r.sun}${r.ot.mf + r.ot.sat + r.ot.sun ? ` (+${r.ot.mf}/${r.ot.sat}/${r.ot.sun} OT)` : ''}`).join(' · ') || 'no rota has duty numbers yet'} (MF/Sat/Sun).`
+    + (off.mf + off.sat + off.sun ? ` On no rota: MF ${off.mf}, Sat ${off.sat}, Sun ${off.sun}${off.list.length ? ' (' + off.list.slice(0, 12).join(', ') + (off.list.length > 12 ? ' …' : '') + ')' : ''}.` : ' Every duty is on a rota.'); }
+
+function initDcRanges() { const body = $('dcRangeBody'); if (!body) return;
+  body.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'dcRotaAdd') { let n = 'Rota ' + (Object.keys(asg.ranges).length + 1); while (asg.ranges[n]) n += '+'; pushUndo('add rota'); asg.ranges[n] = { mt: '', fri: '', sat: '', sun: '' }; refreshRotaLists();
+      const ins = document.querySelectorAll('#dcRangeBody .rotaName'); const el = ins[ins.length - 1]; if (el) { el.focus(); el.select(); } return; }
+    if (b.dataset.rdel) { const r = b.dataset.rdel; pushUndo('remove rota ' + r); delete asg.ranges[r]; asg.friFromMT = (asg.friFromMT || []).filter(x => x !== r); drivers.forEach(d => { if (d.rota === r) d.rota = 'any'; }); saveDrivers(); refreshRotaLists(); } });
+  body.addEventListener('change', e => { const t = e.target;
+    if (t.dataset.rn != null) { const old = t.dataset.rn, nw = t.value.trim().replace(/[<>"&]/g, '');
+      if (!nw || nw === old || asg.ranges[nw]) { t.value = old; return; }
+      pushUndo('rename rota ' + old); const o = {}; Object.keys(asg.ranges).forEach(k => o[k === old ? nw : k] = asg.ranges[k]); asg.ranges = o;
+      asg.friFromMT = (asg.friFromMT || []).map(x => x === old ? nw : x); drivers.forEach(d => { if (d.rota === old) d.rota = nw; }); saveDrivers(); refreshRotaLists(); return; }
+    const r = t.dataset.r, f = t.dataset.f; if (!r || !f || !asg.ranges[r]) return; pushUndo('rota numbers');
+    const e2 = asg.ranges[r]; if (f === 'four') e2.four = t.checked; else if (f === 'code') { const c = String(t.value).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c) e2.code = c; else delete e2.code; } else e2[f] = t.value.trim();
+    refreshRotaLists(); });
+  // the Driver assignment list changes the same rotas
+  const _fill = fillAsgSettings; fillAsgSettings = function () { _fill.apply(this, arguments); renderDcRanges(); };
+  const _render = render; render = function () { _render.apply(this, arguments); dcCounts(); };
+  renderDcRanges(); }
+
+// ---------- Duties total report ----------
+// MF from the Mon–Thu (or Mon–Fri) PDF, Sat and Sun from theirs; Sunday on rota and lines with spare from a rota job when its sub rota is linked
+function dutyTotals(job, rj) { const info = jobInfo(job), R = asg.ranges || {};
+  const dl = day => info.dayFile[day] != null ? info.fileDuties[info.dayFile[day]] : null; const MF = dl('mon'), SA = dl('sat'), SU = dl('sun');
+  // overtime pieces: one piece (straight through) and duty time under 3:00; not counted as rota duties
+  const isOT = d => { const x = job.files[d.fi] && job.files[d.fi].duties[d.i]; return !!x && (x.pieces || []).length === 1 && ((x.totals || {}).dutyTotal || 0) < otMax(); };
+  [MF, SA, SU].forEach(l => (l || []).forEach((d, i) => { d.i = i; d.ot = isOT(d); }));
+  const cnt = (list, name) => list ? list.filter(d => d.rota === name && !d.ot).length : null;
+  const otc = (list, name) => list ? list.filter(d => d.rota === name && d.ot).length : 0;
+  const f = rj && rj.file; const vOk = v => !!v && v !== ((f && f.set && f.set.rdCode) || 'RD') && v !== ((f && f.set && f.set.spCode) || 'SP');
+  const rows = Object.keys(R).map(k => { const e = R[k] || {}, ranged = rgHas(e);
+    const sub = f ? f.rotas.find(r => (e.code && r.code === e.code) || (!e.code && sharedRgName(r.code) === k)) : null;
+    const man = x => totNum(x) || 0;
+    const mf = ranged ? cnt(MF, k) || 0 : man(e.mmf), sat = ranged ? cnt(SA, k) || 0 : man(e.msat), sun = ranged ? cnt(SU, k) || 0 : man(e.msun);
+    const sunRota = sub ? sub.lines.filter(l => l.cells && l.cells[0] && vOk(l.cells[0].v)).length : (totNum(e.sunRota) != null ? totNum(e.sunRota) : sun);
+    const spare = sub ? sub.lines.length : totNum(e.spare);
+    const lines = Math.round((mf * 5 + sat + sunRota) / (e.four ? 4 : 5) * 10) / 10;
+    const ot = ranged ? { mf: otc(MF, k), sat: otc(SA, k), sun: otc(SU, k) } : { mf: 0, sat: 0, sun: 0 };
+    return { name: k, routes: e.routes || '', four: !!e.four, ranged, sub: sub ? sub.code : '', mf, sat, sun, ot, sunRota, sunMan: !sub && totNum(e.sunRota) != null, lines, spare }; });
+  const none = { mf: 0, sat: 0, sun: 0, list: [] };
+  const otAll = { mf: 0, sat: 0, sun: 0, list: [] };
+  [[MF, 'mf', 'MF'], [SA, 'sat', 'Sat'], [SU, 'sun', 'Sun']].forEach(([l, g, lab]) => (l || []).forEach(d => { if (d.ot) { otAll[g]++; otAll.list.push(`${lab} ${d.no}`); } else if (!d.rota) { none[g]++; none.list.push(`${lab} ${d.no}`); } }));
+  // staff bus duties (board prefixes from Bus / crew hours)
+  const pre = staffPre(), isStaff = b => pre.some(p => String(b || '').toUpperCase().startsWith(p));
+  const staff = job.files.map(fl => ({ label: fl.dayLabel, duties: fl.duties.filter(d => (d.pieces || []).some(p => isStaff(p.b || p.board)))
+    .map(d => { const p0 = d.pieces[0] || {}, pl = d.pieces[d.pieces.length - 1] || {}; const t = x => /^\d{4}$/.test(String(x || '')) ? String(x).slice(0, 2) + ':' + String(x).slice(2) : '';
+      return `Duty ${d.duty} ${t(p0.bookOn || p0.on)}–${t(pl.bookOff || pl.off)}`; }) })).filter(x => x.duties.length);
+  return { rows, none, otAll, staff, have: { mf: !!MF, sat: !!SA, sun: !!SU } }; }
+
+let totData = null;
+const totRj = () => { const id = $('tot_rj').value; return id ? rotaJobs.find(j => j.id === id) || null : null; };
+const lineF = v => v == null ? '' : (Math.round(v * 10) / 10).toString();
+function renderTotals() { const job = jobs.find(j => j.id === jobId); if (!job) return; totData = dutyTotals(job, totRj());
+  const p = curProfile(); $('tot_title').textContent = `${p ? p.name : ''} · Duty total ${job.name.replace(/^Commencing\s*/i, '').split('·')[0].trim()}`;
+  const inp = (r, f, v, lab) => `<input type="text" class="totIn" data-r="${esc(r.name)}" data-f="${f}" value="${v == null ? '' : esc(String(v))}" aria-label="${esc(r.name)} ${lab}">`;
+  $('tot_body').innerHTML = totData.rows.map(r => `<tr><td>${esc(r.name)}${r.four && !/4\s*day/i.test(r.name) ? ' <span class="note">4 day</span>' : ''}${r.sub ? ` <span class="note">→ ${esc(r.sub)}</span>` : ''}</td><td>${esc(r.routes || (r.ranged ? '' : 'any work'))}</td>`
+    + (r.ranged ? ['mf', 'sat', 'sun'].map(g => `<td class="n">${r[g]}${r.ot[g] ? ` <small class="ot" title="overtime pieces, not counted">+${r.ot[g]} OT</small>` : ''}</td>`).join('') : `<td class="n">${inp(r, 'mmf', r.mf || '', 'MF')}</td><td class="n">${inp(r, 'msat', r.sat || '', 'Sat')}</td><td class="n">${inp(r, 'msun', r.sun || '', 'Sun')}</td>`)
+    + `<td class="n">${r.sub ? r.sunRota : inp(r, 'sunRota', r.sunMan ? r.sunRota : '', 'Sunday on rota').replace('value=""', `value="" placeholder="${r.sunRota}"`)}</td>`
+    + `<td class="n">${lineF(r.lines)}</td><td class="n sp">${r.sub ? r.spare : inp(r, 'spare', r.spare, 'lines with spare')}</td></tr>`).join('');
+  const sum = (rs, k) => rs.reduce((t, r) => t + (r[k] || 0), 0), five = totData.rows.filter(r => !r.four), four = totData.rows.filter(r => r.four);
+  const tr = (lab, rs, cls) => `<tr class="${cls}"><td colspan="2">${lab}</td><td class="n">${sum(rs, 'mf')}</td><td class="n">${sum(rs, 'sat')}</td><td class="n">${sum(rs, 'sun')}</td><td class="n">${sum(rs, 'sunRota')}</td><td class="n">${lineF(sum(rs, 'lines'))}</td><td class="n sp">${sum(rs, 'spare')}</td></tr>`;
+  const o = totData.otAll;
+  $('tot_foot').innerHTML = tr('Total 5 day', five, 't5') + tr('Total 4 day', four, 't4') + tr('Total', totData.rows, 'tt')
+    + `<tr class="tot"><td colspan="2">OT pieces <span class="note">not in rota lines</span></td><td class="n">${o.mf}</td><td class="n">${o.sat}</td><td class="n">${o.sun}</td><td colspan="3"></td></tr>`;
+  $('tot_ot').value = fmt(otMax());
+  const n = totData.none, miss = ['mf', 'sat', 'sun'].filter(k => !totData.have[k]).map(k => ({ mf: 'Mon–Thu / Mon–Fri', sat: 'Saturday', sun: 'Sunday' })[k]);
+  $('tot_note').textContent = 'Total rota lines = (MF × 5 + Sat + Sunday on rota) ÷ 5, or ÷ 4 for a 4 day rota. '
+    + (totRj() ? 'Sunday on rota and lines with spare come from the rota job when the rota is linked to a sub rota (→); otherwise write them in. ' : 'Choose a rota job to take Sunday on rota and lines with spare from its sub rotas, or write them in. ')
+    + `OT pieces are straight duties (one piece) under ${fmt(otMax())} duty time${o.list.length ? ': ' + o.list.join(', ') : ''}; they are not counted in MF, SAT, SUN or the rota lines. `
+    + (miss.length ? `No PDF for ${miss.join(', ')} in this job. ` : '')
+    + (n.mf + n.sat + n.sun ? `Duties on no rota: MF ${n.mf}, Sat ${n.sat}, Sun ${n.sun} (${n.list.slice(0, 20).join(', ')}${n.list.length > 20 ? ' …' : ''}).` : 'Every duty is on a rota.');
+  $('tot_staff').innerHTML = totData.staff.length ? '<b>Staff bus</b> ' + totData.staff.map(s => `<span><em>${esc(s.label)}</em>: ${s.duties.map(esc).join(', ')}</span>`).join(' · ') : ''; }
+
+const totTable = sep => { const q = v => sep === ',' && /[",]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
+  const H = ['Rota', 'Routes', 'MF', 'SAT', 'SUN', 'Sunday on rota', 'Total Rota Lines', 'Total Rota lines with spare'];
+  const rs = totData.rows, sum = (a, k) => a.reduce((t, r) => t + (r[k] || 0), 0), T = (lab, a) => [lab, '', sum(a, 'mf'), sum(a, 'sat'), sum(a, 'sun'), sum(a, 'sunRota'), lineF(sum(a, 'lines')), sum(a, 'spare')];
+  return [H].concat(rs.map(r => [r.name + (r.four && !/4\s*day/i.test(r.name) ? ' (4 day)' : ''), r.routes || (r.ranged ? '' : 'any work'), r.mf, r.sat, r.sun, r.sunRota, lineF(r.lines), r.spare == null ? '' : r.spare]),
+    [T('Total 5 day', rs.filter(r => !r.four)), T('Total 4 day', rs.filter(r => r.four)), T('Total', rs), ['OT pieces (not in rota lines)', '', totData.otAll.mf, totData.otAll.sat, totData.otAll.sun, '', '', '']]).map(r => r.map(q).join(sep)).join('\r\n'); };
+
+function initTotals() { initDcRanges();
+  $('totBtn').onclick = () => { if (!files.length) { const st = $('status'); st.textContent = 'Upload the duty PDFs first.'; st.classList.add('err'); return; }
+    const gr = typeof garRotaJobs === 'function' ? garRotaJobs() : []; const sel = $('tot_rj'); const keep = sel.value;
+    sel.innerHTML = '<option value="">None – write them in</option>' + gr.slice().reverse().map(j => `<option value="${esc(j.id)}">${esc(j.name)}</option>`).join('');
+    sel.value = gr.some(j => j.id === keep) ? keep : (gr.some(j => j.id === rotaJobId) ? rotaJobId : ''); renderTotals(); showDialog('totDlg'); };
+  $('tot_rj').onchange = renderTotals;
+  $('tot_ot').onchange = e => { const v = parseHM(e.target.value); if (v != null) { pushUndo('OT pieces'); asg.otMax = v; saveAsg(); } renderTotals(); dcCounts(); };
+  $('tot_body').addEventListener('change', e => { const t = e.target; if (!t.dataset.r || !asg.ranges[t.dataset.r]) return; pushUndo('duties total');
+    const v = totNum(t.value); if (v == null) delete asg.ranges[t.dataset.r][t.dataset.f]; else asg.ranges[t.dataset.r][t.dataset.f] = v; saveAsg(); renderTotals(); });
+  $('totCopy').onclick = async () => { const b = $('totCopy'); try { await navigator.clipboard.writeText(totTable('\t')); b.textContent = 'Copied – paste into Excel or Sheets'; } catch (e) { b.textContent = 'Could not copy'; } setTimeout(() => { b.textContent = 'Copy table'; }, 2500); };
+  $('totSave').onclick = async () => { const job = jobs.find(j => j.id === jobId); await saveFile(`Duties total ${job ? job.name : ''}.csv`.replace(/[\\/:*?"<>|]/g, '-'), totTable(','), 'text/csv'); }; }
+
 // start: jobs and rota jobs come from IndexedDB (moved there from localStorage the first time), then the app starts
 async function retBoot() {
   if (!(await retStore.open())) return; // no IndexedDB: localStorage as before
@@ -3691,7 +3880,7 @@ $('bkGo').onclick = async () => { const b = bkData; if (!b) return; $('bkGo').di
   else try { localStorage.setItem('dutyJobs', b.jobs); localStorage.setItem('dutyRotaJobs', b.rotaJobs); } catch (x) { ok = false; }
   if (!ok) { $('bkMsg').textContent = 'There is not enough space in this browser for the whole backup.'; $('bkGo').disabled = false; return; }
   location.reload(); };
-const retReady = retBoot().catch(() => {}).then(() => { initProfiles(); selectJob(jobId); fillRules(); initAssign(); initRota(); render(); });
+const retReady = retBoot().catch(() => {}).then(() => { initProfiles(); selectJob(jobId); fillRules(); initAssign(); initRota(); initTotals(); render(); });
 // ---- Installed app (GitHub Pages only: the page there links a web app manifest) ----
 if (document.querySelector('link[rel="manifest"]')) {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); // works offline after the first visit

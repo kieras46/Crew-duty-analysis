@@ -42,6 +42,18 @@ Jobs and rota jobs are listed under the garage they were made in. A new garage c
 
 **Sharing garage settings:** in Garages… → **Save garage settings** downloads a `.json` file with the selected garage’s duty rules, 4 Day numbers, driver assignment settings and sub rota numbers. Drivers, jobs and rota jobs are not included. Another user opens Garages… → **Load garage settings** and chooses the file: it is added as a new garage (named after the file; if the name exists, a number is added, e.g. “Walsall (2)”) and becomes the selected garage. Their drivers are added separately.
 
+## Schedule cost
+
+**Rota statistics** and **Global statistics** end with **Schedule cost**: lines, minimum, hours worked, make up, excess over the minimum, excess paid × 1.25 and paid hours (h:mm and decimal), per sub rota and in total for the rota job. Minimum rule: every line is paid at least the sub rota's minimum week value (35:30, 37:30 for 4 day and SCH), and every hour over the minimum × the excess rate. As worked (PTS, SUOT, OLPT by default): the hours on the lines, no minimum, no enhanced rate. The rule is in Sub rota settings (Pay), the rate in Main rota settings (Excess hours paid ×, default 1.25). Example S22: 6 × 35:30 + 1:22 × 1.25 = 214:43.
+
+## Rotas and duty numbers
+
+**Rotas and duty numbers** (Duty check) is one list per garage: rota name, the sub rota it belongs to in a rota file (**Sub rota**, empty = the same name), routes, duty numbers for Mon–Thu, Fri, Sat and Sun, and **4 day**. Driver assignment shows the same rotas, and the Rota Editor Tool takes each sub rota's **Duty numbers of this rota** from it; numbers changed in Sub rota settings go back into the list. When ranges overlap, the narrowest range wins (790-799 is Soho 4 day, not Soho 701-799). Under the table: how many duties of the open job each rota gets, and the duties on no rota.
+
+## Duties total
+
+**Duties total** (Duty check header) is the WB duties total sheet for the open job: per rota MF (Mon–Thu or Mon–Fri PDF), SAT, SUN, **Sunday on rota**, **Total rota lines** = (MF × 5 + Sat + Sunday on rota) ÷ 5 (÷ 4 for a 4 day rota) and **Total rota lines with spare**, with Total 5 day, Total 4 day and Total. Sunday on rota (Sunday duties on the lines) and lines with spare (lines) come from the chosen rota job for rotas linked to a sub rota; otherwise write them in, as for "any work" rotas without duty numbers (MF, Sat, Sun written in). **OT pieces** are straight duties (one piece) with duty time under 3:00 (changeable in the report): they are not counted in MF, SAT, SUN or the rota lines, show as `+3 OT` next to their rota and have their own row under Total. Write `ANY` in a rota's duty numbers for a rota without duties of its own (Special, Part time). Two rotas may share numbers (S22 works Oldbury Sunday duties): the duty is counted once, for the rota higher in the list. Staff bus duties are listed under the table. **Copy table** for Excel / Sheets, **Save CSV**.
+
 ## Bus / crew hours
 
 **Bus / crew hours** (Duty check header) totals the PDFs of the open job, one row per PDF: duties, bus hours (Time On Bus total), staff bus, duty time, paid time, each also less staff bus. Paid time is the Pay Time column on Sunday and the duty time on other days. The last row is the week total: each PDF × the days it covers (Monday to Thursday ×4, Monday to Friday ×5, other days ×1).
